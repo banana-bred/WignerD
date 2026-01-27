@@ -106,9 +106,8 @@ contains
     use_analytic_local = .false. ; if(present(use_analytic)) use_analytic_local = use_analytic
 
     ! -- allocate D
-    D = wigner_little_d_jreal(j, euler_beta, use_analytic)
-
-    little_d = D%re
+    little_d = wigner_little_d_jreal(j, euler_beta, use_analytic)
+    allocate(D(n,n), source = (0.0_rp, 0.0_rp))
 
     do concurrent (i = 1 : n, k = 1 : n)
       mp = -j + i - 1
