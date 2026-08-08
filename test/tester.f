@@ -11,7 +11,9 @@ module test_wignerd
 
   public :: collect_wignerd
 
-  real(rp), parameter :: atol = 1e-14_rp
+  real(rp), parameter :: atol = 1e-14_rp !! small-j, exact-value checks
+  real(rp), parameter :: atol_prop = 1e-12_rp !! bigger j, matrix property checks
+  real(rp), parameter :: atol_cross = 1e-10_rp !! cross checks between analytic and diagonalization
 
 ! ================================================================================================================================ !
 contains
@@ -26,11 +28,297 @@ contains
     type(unittest_type), allocatable, intent(out) :: testsuites(:)
       !! collection of tests
 
-    testsuites = [ &
-                new_unittest("d_analytic special values", test_little_d_special_values_analytic) &
-              , new_unittest("d_diag special values", test_little_d_special_values_diag) &
+    testsuites = [                                                                                                &
+                new_unittest("d_analytic special values",                  test_little_d_special_values_analytic) &
+              , new_unittest("d_diag special values",                      test_little_d_special_values_diag)     &
+              , new_unittest("cross-check:   analytic vs diagonalization", test_cross_check)                      &
+              , new_unittest("orthogonality: d d^T = 1",                   test_orthogonality)                    &
+              , new_unittest("d(0) = 1, d(2pi) = (-1)^2j",                 test_0_2pi)                            &
+              , new_unittest("symmetry relations",                         test_symmetries)                       &
+              , new_unittest("composition d(b1) d(b2) = d(b1+b2)",         test_composition)                      &
+              , new_unittest("big_D unitarity and reduction",              test_big_D)                            &
       ]
   end subroutine collect_wignerd
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  subroutine test_cross_check(error)
+    !! Check analytic vs diagonalization methods against each other
+
+    implicit none
+
+    type(error_type), allocatable, intent(out) :: error
+
+    integer  :: ij, ibeta
+    real(rp) :: j, beta
+    real(rp), allocatable :: da(:,:), dd(:,:)
+
+    real(rp), parameter :: j_array(4)    = [ 5.0_rp, 10.0_rp, 11.5_rp, 21.0_rp/2 ]
+    real(rp), parameter :: beta_array(6) = [ 0.1_rp, 1.0_rp, pi/2, 2.5_rp, 1.2_rp*pi, 1.9_rp*pi ]
+
+    do ij = 1, size(j_array)
+      j = j_array(ij)
+      do ibeta = 1, size(beta_array)
+        beta = beta_array(ibeta)
+
+        da = wigner_little_d(j, beta, use_analytic = .true.)
+        dd = wigner_little_d(j, beta)
+
+        call check(error, maxval(abs(da - dd)), zero, thr = atol_cross)
+        if(allocated(error)) return
+
+      enddo
+    enddo
+
+  end subroutine test_cross_check
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  subroutine test_orthogonality(error)
+    !! Test orthognoality on d(β)
+
+    implicit none
+
+    type(error_type), allocatable, intent(out) :: error
+
+    integer  :: ij
+    real(rp) :: j, beta
+    real(rp), allocatable :: d(:,:)
+
+    real(rp), parameter :: j_array(4) = [ 0.5_rp, 3.0_rp, 15.0_rp/2, 12.0_rp ]
+
+    beta = 0.7_rp
+
+    do ij = 1, size(j_array)
+      j = j_array(ij)
+
+      d = wigner_little_d(j, beta, use_analytic = .true.)
+      call check(error, ortho_error(d), zero, thr = atol_prop)
+      if(allocated(error)) return
+
+      d = wigner_little_d(j, beta)
+      call check(error, ortho_error(d), zero, thr = atol_prop)
+      if(allocated(error)) return
+
+    enddo
+
+    ! -- diag method only for large j
+    d = wigner_little_d(60.0_rp, 2.3_rp)
+    call check(error, ortho_error(d), zero, thr = 1e-11_rp)
+    if(allocated(error)) return
+
+  end subroutine test_orthogonality
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  subroutine test_0_2pi(error)
+    !! d(0) = 1, and a 2pi rotation gives (+1) for integer j but (-1) for
+    !! half-integer j: d(2pi) = (-1)^(2j) * 1. This pins down the global
+    !! sign/phase convention, which the other property tests are blind to.
+
+    implicit none
+
+    type(error_type), allocatable, intent(out) :: error
+
+    integer  :: ij, n, i
+    real(rp) :: j, sgn
+    real(rp), allocatable :: d(:,:), eye(:,:)
+
+    real(rp), parameter :: j_array(4) = [ 0.5_rp, 1.0_rp, 5.0_rp/2, 4.0_rp ]
+
+    do ij = 1, size(j_array)
+      j   = j_array(ij)
+      n   = nint(2*j) + 1
+      sgn = one ; if(mod(nint(2*j), 2) .eq. 1) sgn = -one
+
+      allocate(eye(n,n)) ; eye = zero
+      do i = 1, n ; eye(i,i) = one ; enddo
+
+      d = wigner_little_d(j, zero, use_analytic = .true.)
+      call check(error, maxval(abs(d - eye)), zero, thr = atol)
+      if(allocated(error)) return
+
+      d = wigner_little_d(j, zero)
+      call check(error, maxval(abs(d - eye)), zero, thr = atol)
+      if(allocated(error)) return
+
+      d = wigner_little_d(j, two*pi, use_analytic = .true.)
+      call check(error, maxval(abs(d - sgn*eye)), zero, thr = atol_prop)
+      if(allocated(error)) return
+
+      d = wigner_little_d(j, two*pi)
+      call check(error, maxval(abs(d - sgn*eye)), zero, thr = atol_prop)
+      if(allocated(error)) return
+
+      deallocate(eye)
+    enddo
+
+  end subroutine test_0_2pi
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  subroutine test_symmetries(error)
+    !! Some d-matrix symmetries
+    !!   d_{m'm}(β)  = (-1)^(m'-m) d_{mm'}(β)
+    !!   d_{m'm}(β)  = d_{-m,-m'}(β)
+    !!   d_{m'm}(-β) = d_{mm'}(β), i.e. d(-β) = d(β)^T
+
+    implicit none
+
+    type(error_type), allocatable, intent(out) :: error
+
+    integer  :: ij, i, k, n, imk
+    real(rp) :: j, beta, sgn, worst
+    real(rp), allocatable :: d(:,:), dneg(:,:)
+
+    real(rp), parameter :: j_array(3) = [ 2.0_rp, 7.0_rp/2, 6.0_rp ]
+
+    beta = 1.1_rp
+
+    do ij = 1, size(j_array)
+      j = j_array(ij)
+      n = nint(2*j) + 1
+
+      d    = wigner_little_d(j, beta, use_analytic = .true.)
+      dneg = wigner_little_d(j, -beta, use_analytic = .true.)
+
+      worst = zero
+      do i = 1, n
+        do k = 1, n
+          imk = i - k
+          sgn = one ; if(mod(abs(imk), 2) .eq. 1) sgn = -one
+          worst = max(worst, abs(d(i,k) - sgn * d(k,i)))
+          worst = max(worst, abs(d(i,k) - d(n+1-k, n+1-i)))
+          worst = max(worst, abs(dneg(i,k) - d(k,i)))
+        enddo
+      enddo
+
+      call check(error, worst, zero, thr = atol_prop)
+      if(allocated(error)) return
+
+    enddo
+
+  end subroutine test_symmetries
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  subroutine test_composition(error)
+    !! Composition of same-axis rotations: d(β1) d(β2) = d(β1 + β2).
+
+    implicit none
+
+    type(error_type), allocatable, intent(out) :: error
+
+    integer  :: ij
+    real(rp) :: j, b1, b2
+    real(rp), allocatable :: d1(:,:), d2(:,:), d12(:,:)
+
+    real(rp), parameter :: j_array(3) = [ 1.0_rp, 5.0_rp/2, 7.0_rp ]
+
+    b1 = 0.4_rp ; b2 = 1.7_rp
+
+    do ij = 1, size(j_array)
+      j = j_array(ij)
+
+      d1  = wigner_little_d(j, b1, use_analytic = .true.)
+      d2  = wigner_little_d(j, b2, use_analytic = .true.)
+      d12 = wigner_little_d(j, b1 + b2, use_analytic = .true.)
+      call check(error, maxval(abs(matmul(d1, d2) - d12)), zero, thr = atol_prop)
+      if(allocated(error)) return
+
+      d1  = wigner_little_d(j, b1)
+      d2  = wigner_little_d(j, b2)
+      d12 = wigner_little_d(j, b1 + b2)
+      call check(error, maxval(abs(matmul(d1, d2) - d12)), zero, thr = atol_prop)
+      if(allocated(error)) return
+
+    enddo
+
+  end subroutine test_composition
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  subroutine test_big_D(error)
+    !! The big-D-matrix must be unitary, and must reduce to the little-d-matrix at α = γ = 0.
+    !! Its phases must also follow D_{m'm}(α,β,γ) = e^{-i m' α} d_{m'm}(β) e^{-i m γ}
+
+    implicit none
+
+    type(error_type), allocatable, intent(out) :: error
+
+    integer  :: ij, i, k, n
+    real(rp) :: j, alpha, beta, gam, worst, m, mp
+    real(rp), allocatable :: d(:,:)
+    complex(rp), allocatable :: D_mat(:,:), U(:,:)
+    complex(rp), parameter :: iim = (0.0_rp, 1.0_rp)
+
+    real(rp), parameter :: j_array(3) = [ 1.0_rp, 3.0_rp/2, 3.0_rp ]
+
+    alpha = 0.3_rp ; beta = 0.8_rp ; gam = 2.1_rp
+
+    do ij = 1, size(j_array)
+      j = j_array(ij)
+      n = nint(2*j) + 1
+
+      ! -- D -> d reduction
+      D_mat = wigner_d(j, zero, beta, zero)
+      d     = wigner_little_d(j, beta)
+      call check(error, maxval(abs(D_mat - d)), zero, thr = atol)
+      if(allocated(error)) return
+
+      ! -- unitarity
+      D_mat = wigner_big_D(j, alpha, beta, gam)
+      U     = matmul(D_mat, conjg(transpose(D_mat)))
+      worst = zero
+      do i = 1, n
+        do k = 1, n
+          if(i .eq. k) then
+            worst = max(worst, abs(U(i,k) - one))
+          else
+            worst = max(worst, abs(U(i,k)))
+          endif
+        enddo
+      enddo
+      call check(error, worst, zero, thr = atol_prop)
+      if(allocated(error)) return
+
+      ! -- phases
+      worst = zero
+      do i = 1, n
+        do k = 1, n
+          mp = -j + i - 1
+          m  = -j + k - 1
+          worst = max(worst, abs( D_mat(i,k) - exp(-iim*mp*alpha) * d_of(j, beta, i, k) * exp(-iim*m*gam) ))
+        enddo
+      enddo
+      call check(error, worst, zero, thr = atol_prop)
+      if(allocated(error)) return
+
+    enddo
+
+  contains
+
+    function d_of(j, beta, i, k) result(val)
+      real(rp), intent(in) :: j, beta
+      integer,  intent(in) :: i, k
+      real(rp) :: val
+      real(rp), allocatable, save :: dcache(:,:)
+      real(rp), save :: jcache = -one, bcache = -huge(one)
+      if(j .ne. jcache .or. beta .ne. bcache) then
+        dcache = wigner_little_d(j, beta)
+        jcache = j ; bcache = beta
+      endif
+      val = dcache(i, k)
+    end function d_of
+
+  end subroutine test_big_D
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  pure function ortho_error(d) result(err)
+    !! max element of | d d^T - 1 |
+    implicit none
+    real(rp), intent(in) :: d(:,:)
+    real(rp) :: err
+    real(rp), allocatable :: p(:,:)
+    integer :: i
+    p = matmul(d, transpose(d))
+    do i = 1, size(p, 1) ; p(i,i) = p(i,i) - one ; enddo
+    err = maxval(abs(p))
+  end function ortho_error
 
   ! ------------------------------------------------------------------------------------------------------------------------------ !
   subroutine test_little_d_special_values_analytic(error)

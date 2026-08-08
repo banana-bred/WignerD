@@ -77,7 +77,7 @@ contains
     !! Return the wigner D-matrix \(D^j_{m',m}(\alpha, \beta, \gamma)\) for real j
 
     use wignerd__types,     only: rp
-    use wignerd__constants, only: one, im
+    use wignerd__constants, only: im
 
     implicit none
 
@@ -94,25 +94,28 @@ contains
     complex(rp), allocatable :: D(:,:)
       !! The Wigner D-matrix \(D^j(\alpha,\beta,\gamma)\)
 
-    logical :: use_analytic_local
-
     integer :: n
     integer :: i, k
-    real(rp) :: m, mp
-    real(rp), allocatable :: little_d(:,:)
+    real(rp) :: mp
+    real(rp),    allocatable :: little_d(:,:)
+    complex(rp), allocatable :: phase_alpha(:), phase_gamma(:)
 
     n = nint(2*j) + 1
 
-    use_analytic_local = .false. ; if(present(use_analytic)) use_analytic_local = use_analytic
-
     ! -- allocate D
     little_d = wigner_little_d_jreal(j, euler_beta, use_analytic)
-    allocate(D(n,n), source = (0.0_rp, 0.0_rp))
 
-    do concurrent (i = 1 : n, k = 1 : n)
+    ! -- precompute phases
+    allocate(phase_alpha(n), phase_gamma(n))
+    do concurrent (i = 1 : n)
       mp = -j + i - 1
-      m  = -j + k - 1
-      D(i, k) = exp(-im * mp * euler_alpha) * little_d(i, k) * exp(-im * m * euler_gamma)
+      phase_alpha(i) = exp(-im * mp * euler_alpha)
+      phase_gamma(i) = exp(-im * mp * euler_gamma)
+    enddo
+
+    allocate(D(n,n))
+    do concurrent (i = 1 : n, k = 1 : n)
+      D(i, k) = phase_alpha(i) * little_d(i, k) * phase_gamma(k)
     enddo
 
   end function wigner_big_D_jreal
@@ -179,8 +182,8 @@ contains
     !! Return the Wigner d-matrix \(d^j_{m',m}(\beta)\) via the analytic expression for real \(j\)
     use wignerd__types,     only: rp
     use wignerd__system,    only: die
-    use wignerd__constants, only: zero, two
-    use wignerd__functions, only: fact => factorial
+    use wignerd__constants, only: zero, one, two
+    use wignerd__functions, only: logfact => log_factorial
 
     implicit none
 
@@ -194,16 +197,27 @@ contains
     integer :: i, k
     integer :: n
     integer :: two_s
+    integer :: pcos, psin
+    integer :: sgn
 
     real(rp) :: d
     real(rp) :: m, mp
     real(rp) :: s
     real(rp) :: smin, smax
-    real(rp) :: numer, denom
+    real(rp) :: cb, sb
+    real(rp) :: log_abs_cb, log_abs_sb
+    real(rp) :: log_prefactor, log_denom
 
     if(nint(2*j) .lt. 0) call die("The angular momentum j cannot be negative")
+    if(abs(2*j - nint(2*j)) .gt. sqrt(epsilon(one))) &
+      call die("The angular momentum j must be an integer or a half-integer")
 
     n = nint(2*j) + 1
+
+    cb = cos(euler_beta / 2.0_rp)
+    sb = sin(euler_beta / 2.0_rp)
+    log_abs_cb = zero ; if(cb .ne. zero) log_abs_cb = log(abs(cb))
+    log_abs_sb = zero ; if(sb .ne. zero) log_abs_sb = log(abs(sb))
 
     allocate(little_d(n, n))
 
@@ -215,17 +229,30 @@ contains
       smin = max(zero, m - mp)
       smax = min(j + m, j - mp)
 
+      log_prefactor = ( logfact(j + mp) + logfact(j - mp) + logfact(j + m) + logfact(j - m) ) / two
+
       d = 0
       do  two_s = nint(2*smin), nint(2*smax), 2
         s = two_s / two
-        numer =  (-1) ** (mp - m + s) &
-          * cos(euler_beta / 2) ** (2*j + m - mp - 2*s) &
-          * sin(euler_beta / 2) ** (mp - m + 2*s)
-        denom = fact(j + m - s) * fact(s) * fact(mp - m + s) * fact(j - mp - s)
-        d = d + numer / denom
+        ! -- these exponents are guaranteed to be nonnegative integers, so we can
+        !    use nint() because negative REALs to the power of negative REALs is illegal
+        pcos = nint(2*j + m - mp - 2*s)
+        psin = nint(mp - m + 2*s)
+
+        if( (cb .eq. zero .AND. pcos .gt. 0) .OR. (sb .eq. zero .AND. psin .gt. 0) ) cycle
+
+        ! -- sign of (-1)^(m'-m+s) * cos(β/2)^pcos * sin(β/2)^psin
+        sgn = 1 - 2 * modulo(nint(mp - m + s), 2)
+
+        if(cb .lt. zero .AND. mod(pcos, 2) .eq. 1) sgn = -sgn
+        if(sb .lt. zero .AND. mod(psin, 2) .eq. 1) sgn = -sgn
+
+        log_denom = logfact(j + m - s) + logfact(s) + logfact(mp - m + s) + logfact(j - mp - s)
+
+        d = d + sgn * exp( log_prefactor - log_denom + pcos * log_abs_cb + psin * log_abs_sb )
       enddo
 
-      little_d(i, k) = d * sqrt( fact(j + mp) * fact(j - mp) * fact(j + m) * fact(j - m) )
+      little_d(i, k) = d
 
     enddo
 
@@ -247,32 +274,19 @@ contains
       !! The angular momentum \(j\)
     real(rp), intent(in) :: euler_beta
       !! The Euler angle β
-    complex(rp), allocatable :: Jy(:,:)
-      !! The operator \(J_y\) in matrix form
     real(rp), allocatable :: little_d(:,:)
       !! The matrix \(d^j(\beta)\)
 
     integer :: n
 
-    integer  :: row, col
-    real(rp) :: mrow, mcol
-
-    real(rp), allocatable :: eigvals(:)
+    real(rp),    allocatable :: eigvals(:)
     complex(rp), allocatable :: eigvecs(:,:)
 
     if(nint(2*j) .lt. 0) call die("The angular momentum j cannot be negative")
+    if(abs(2*j - nint(2*j)) .gt. sqrt(epsilon(1.0_rp))) &
+      call die("The angular momentum j must be an integer or a half-integer")
 
     n = nint(2*j) + 1
-
-    allocate(Jy(n, n)) ; Jy = zero
-
-    ! -- iterate over the rows and columns to populate Jy(:,:).
-    !    The projections m of j for the rows and columns go from -j to j in steps of 1
-    do concurrent( row = 1 : n, col = 1 : n )
-      mrow = -j + (row - 1)
-      mcol = -j + (col - 1)
-      Jy(row, col) = Jy_element(j, mrow, mcol)
-    enddo
 
     ! -- diagonalize the Jy matrix
     diag: block
@@ -284,11 +298,12 @@ contains
 !       use stdlib_linalg_lapack, only: zhbev => stdlib_zhbev
 ! #endif
 
-      integer :: i, k
+      integer :: k
       integer :: kd
       integer :: ldab, ldz
       integer :: info
       integer :: nrwork
+      real(rp) :: mcol
       real(rp), allocatable :: rwork(:)
       complex(rp), allocatable :: work(:)
       complex(rp), allocatable :: AB(:,:)
@@ -307,12 +322,14 @@ contains
       allocate(eigvecs(ldz, n))
       allocate(AB(ldab, n))
 
-      ! -- build the band matrix AB
+      ! -- build the band storage of Jy directly. Jy is tridiagonal with a zero
+      !    diagonal, so only its superdiagonal <j,m-1|Jy|j,m> is needed.
+      !    AB(1, k) <- Jy(k-1, k) and AB(2, k) <- 0 (diagonal).
+      !    The projections m for the columns run from -j to j in unit steps.
       AB = zero
-      do k = 1, n
-        do i = max(1, k - kd), k
-          AB(kd + 1 + i - k, k) = Jy(i, k)
-        enddo
+      do k = 2, n
+        mcol = -j + (k - 1)
+        AB(1, k) = Jy_element(j, mcol - 1, mcol)
       enddo
 
       call zhbev(jobz, uplo, n, kd, AB, ldab, eigvals, eigvecs, ldz, work, rwork, info)
@@ -323,26 +340,24 @@ contains
 
     build_little_d: block
 
-      use wignerd__constants, only: im
+      use wignerd__lapack_interface, only: zgemm
 
-      integer :: i, k
-      real(rp) :: cos_term(n), sin_term(n)
+      integer :: k
+      complex(rp), allocatable :: phased(:,:), dz(:,:)
 
       allocate(little_d(n, n))
+      allocate(phased(n, n), dz(n, n))
 
-      ! -- fill the wigner d-matrix with its elements
-      do concurrent (i = 1 : n, k = 1 : n)
-
-        ! -- the inner product $$<i|\mu>y$$ just picks out the element i of the vector $$|\mu>_y$$ because
-        !    the basis Jz is just the unit vectors. The product $$e^{-i\mu\beta} \left<i|\mu\right>_y{}_y\left<\mu|k\right>$$ is purely real, so
-        !    so we only compute the real part
-        associate(mu => eigvals)
-          cos_term = cos(mu(:) * euler_beta) * (eigvecs(i, :) % re * eigvecs(k, :) % re + eigvecs(i, :) % im * eigvecs(k, :) % im)
-          sin_term = sin(mu(:) * euler_beta) * (eigvecs(i, :) % im * eigvecs(k, :) % re - eigvecs(i, :) % re * eigvecs(k, :) % im)
-          little_d(i, k) = sum(cos_term + sin_term)
-        end associate
-
+      ! -- with Jy = V diag(μ) V^H, the rotation is d(β) = exp(-iβJy) = V diag(e^{-iμβ}) V^H,
+      !    which is real. In this case we just scale each eigenvector column by its phase once,
+      !    then form the product
+      do concurrent (k = 1 : n)
+        phased(:, k) = eigvecs(:, k) * exp( cmplx(zero, -eigvals(k) * euler_beta, kind = rp) )
       enddo
+
+      call zgemm("N", "C", n, n, n, (1.0_rp, 0.0_rp), phased, n, eigvecs, n, (0.0_rp, 0.0_rp), dz, n)
+
+      little_d = dz % re
 
     end block build_little_d
 

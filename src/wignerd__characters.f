@@ -54,7 +54,7 @@ contains
       !! ndigits(7)    \(to\) 1
       !! ndigits(-7)   \(to\) 2
       !! ndigits(38)   \(to\) 2
-      !! ndigits(3877) \(to\) 7
+      !! ndigits(3877) \(to\) 4
 
     num = 1
 
@@ -63,7 +63,7 @@ contains
     num = floor(log10(abs(n) * one)) + 1
 
     ! -- account for minus sign
-    if(n.lt.1) num = num + 1
+    if(n.lt.0) num = num + 1
 
   end function ndigits
 
