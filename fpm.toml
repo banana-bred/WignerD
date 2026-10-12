@@ -1,5 +1,5 @@
 name = "wignerd"
-version = "1.0.5"
+version = "1.0.6"
 license = "MIT"
 author = "Josh Forer"
 maintainer = "j.forer@posteo.net"
@@ -11,7 +11,7 @@ keywords = [ "Wigner", "D", "matrix", "matrices" ]
 source-dir = "src"
 
 [build]
-link = ["lapack"]
+link = ["blas", "lapack"]
 
 [dependencies]
 stdlib = "*"
