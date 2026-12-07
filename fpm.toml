@@ -16,6 +16,7 @@ source-dir = "src"
 [build]
 link = ["blas", "lapack"]
 # link = ["openblas"]
+# link = ["mkl_rt"]
 
 [dev-dependencies]
 test-drive.git = "https://github.com/fortran-lang/test-drive"
