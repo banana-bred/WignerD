@@ -5,7 +5,7 @@ set -e
 FC="gfortran"
 FFLAGS="-O3 -ffree-form"
 
-rm -rf build/mod build/obj build/lib/libWignerD.a
+rm -rf build/mod build/obj build/lib/libwignerd.a
 mkdir -p build/mod build/obj build/lib
 
 for item in types system constants characters functions lapack_interface ; do
@@ -20,7 +20,7 @@ $FC $FFLAGS $FLFLAGS -J build/mod -c src/wignerd.f -o build/obj/wignerd.o &&
 
 
 # -- pack the object and mod files into an archive so that it can be used by another program.
-#    Link your programs with, e.g., -I /build/mod build/lib/libWignerD.a -llapakc -lblas
-ar rcs build/lib/libWignerD.a build/obj/*.o &&
-  echo "  build/lib/libWignerD.a ✔️" ||
-  echo "  build/lib/libWignerD.a ❌"
+#    Link your programs with, e.g., -I /build/mod build/lib/libwignerd.a -llapakc -lblas
+ar rcs build/lib/libwignerd.a build/obj/*.o &&
+  echo "  build/lib/libwignerd.a ✔️" ||
+  echo "  build/lib/libwignerd.a ❌"
