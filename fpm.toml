@@ -1,5 +1,5 @@
 name = "wignerd"
-version = "1.0.5"
+version = "1.1.0"
 license = "MIT"
 author = "Josh Forer"
 maintainer = "j.forer@posteo.net"
@@ -7,14 +7,15 @@ copyright = "2025-2026 Josh Forer"
 description = "Provides routines to return the Wigner matrices D(α,β,γ) and d(β)"
 keywords = [ "Wigner", "D", "matrix", "matrices" ]
 
+[install]
+library = true
+
 [library]
 source-dir = "src"
 
 [build]
-link = ["lapack"]
-
-[dependencies]
-stdlib = "*"
+link = ["blas", "lapack"]
+# link = ["openblas"]
 
 [dev-dependencies]
 test-drive.git = "https://github.com/fortran-lang/test-drive"

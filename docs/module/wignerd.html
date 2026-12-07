@@ -86,7 +86,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title="59.0% of total for modules and submodules.">217 statements</a>
+                 title="54.6% of total for modules and submodules.">215 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -120,7 +120,18 @@
         <div id="sidebar">
       <h3>Contents</h3>
   
-  
+      <div class="card mb-4">
+      <a data-bs-toggle="collapse" href="#vars-0"
+         aria-expanded="false" aria-controls="vars-0">
+         <h4 class="card-header bg-primary text-white">Variables</h4>
+      </a>
+      <div id="vars-0" class="collapse">
+        <div class="list-group list-group-flush">
+            <a class="list-group-item" href="../module/wignerd.html#variable-analytic_jmax">ANALYTIC_JMAX</a>
+        </div>
+      </div>
+    </div>
+
   
   
   
@@ -163,11 +174,59 @@
 The d-matrix can be calculated via the analytic expression, but this can overflow for large j due to
 the ratios of large factoials. The d-matrix can instead be calculated via sparse banded matrix
 diagonalization. See DOI: 10.1103PhysRevE.92.043307 for more details.</p>
-      
+<p>The analytic expression is also available but quickly loses accuracy, so it's only applied up to
+j=ANALYTIC_JMAX, above which the diagonalization is used</p>
+<br>          <div class="card mb-4">
+      <h3 class="card-header card-title bg-light">Uses</h3>
+      <div class="card-body">
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+              <ul class="list-inline">
+                  <li class="list-inline-item"><a href='wignerd__types.html'>wignerd__types</a></li>
+              </ul>
+            </li>
+        </ul>
+      </div>
+    </div>
+
       
       <br>
 
 
+        <section>
+          <h2>Variables</h2>
+            <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Visibility</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+<th></th><th scope="col">Initial</th>        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-analytic_jmax"></span>
+              real(kind=rp),
+            </td>
+              <td>public,</td>
+            <td>
+parameter               
+            </td>
+            <td>::</td>
+            <td><strong>ANALYTIC_JMAX</strong></td>
+<td> =</td>
+                <td>20.0_rp</td>
+            <td>
+                
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+        </section>
+        <br>
 
 
         <section>
@@ -274,7 +333,7 @@ based on the number of arguments</p>
             <td>::</td>
             <td><strong>use_analytic</strong></td>
             <td>
-                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ?</p>
+                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ? Up until ANALYTIC_JMAX</p>
             </td>
         </tr>
     </tbody>
@@ -379,7 +438,7 @@ based on the number of arguments</p>
             <td>::</td>
             <td><strong>use_analytic</strong></td>
             <td>
-                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ?</p>
+                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ? Up until ANALYTIC_JMAX</p>
             </td>
         </tr>
     </tbody>
@@ -454,7 +513,7 @@ based on the number of arguments</p>
             <td>::</td>
             <td><strong>use_analytic</strong></td>
             <td>
-                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ?</p>
+                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ? Up until ANALYTIC_JMAX</p>
             </td>
         </tr>
     </tbody>
@@ -529,7 +588,7 @@ based on the number of arguments</p>
             <td>::</td>
             <td><strong>use_analytic</strong></td>
             <td>
-                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ?</p>
+                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ? Up until ANALYTIC_JMAX</p>
             </td>
         </tr>
     </tbody>
@@ -648,7 +707,7 @@ or the analytic expression</p>
             <td>::</td>
             <td><strong>use_analytic</strong></td>
             <td>
-                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ?</p>
+                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ? Up until ANALYTIC_JMAX</p>
             </td>
         </tr>
     </tbody>
@@ -753,7 +812,7 @@ or the analytic expression</p>
             <td>::</td>
             <td><strong>use_analytic</strong></td>
             <td>
-                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ?</p>
+                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ? Up until ANALYTIC_JMAX</p>
             </td>
         </tr>
     </tbody>
@@ -842,7 +901,7 @@ or the analytic expression</p>
             <td>::</td>
             <td><strong>use_analytic</strong></td>
             <td>
-                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ?</p>
+                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ? Up until ANALYTIC_JMAX</p>
             </td>
         </tr>
     </tbody>
@@ -917,7 +976,7 @@ or the analytic expression</p>
             <td>::</td>
             <td><strong>use_analytic</strong></td>
             <td>
-                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ?</p>
+                <p>Force the use of the analytic expression to obtain <script type="math/tex">d^j(\beta)</script> ? Up until ANALYTIC_JMAX</p>
             </td>
         </tr>
     </tbody>

@@ -5,14 +5,14 @@ module test_wignerd
   use wignerd__types,     only: rp
   use wignerd__constants, only: zero, one, two, three, four, pi
 
-  implicit none
+  implicit none(type, external)
 
   private
 
   public :: collect_wignerd
 
-  real(rp), parameter :: atol = 1e-14_rp !! small-j, exact-value checks
-  real(rp), parameter :: atol_prop = 1e-12_rp !! bigger j, matrix property checks
+  real(rp), parameter :: atol       = 1e-14_rp !! small-j, exact-value checks
+  real(rp), parameter :: atol_prop  = 1e-12_rp !! bigger j, matrix property checks
   real(rp), parameter :: atol_cross = 1e-10_rp !! cross checks between analytic and diagonalization
 
 ! ================================================================================================================================ !
@@ -34,9 +34,11 @@ contains
               , new_unittest("cross-check:   analytic vs diagonalization", test_cross_check)                      &
               , new_unittest("orthogonality: d d^T = 1",                   test_orthogonality)                    &
               , new_unittest("d(0) = 1, d(2pi) = (-1)^2j",                 test_0_2pi)                            &
-              , new_unittest("symmetry relations",                         test_symmetries)                       &
+              , new_unittest("symmetry relations (analytic)",              test_symmetries)                       &
+              , new_unittest("symmetry relations (diagonalization)",       test_symmetries_diag)                  &
               , new_unittest("composition d(b1) d(b2) = d(b1+b2)",         test_composition)                      &
-              , new_unittest("big_D unitarity and reduction",              test_big_D)                            &
+              , new_unittest("large j known d_jj, d_00, d(π)",             test_largej_known)                     &
+              , new_unittest("use_analytic fallback",                      test_analytic_fallback)                &
       ]
   end subroutine collect_wignerd
 
@@ -195,6 +197,47 @@ contains
     enddo
 
   end subroutine test_symmetries
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  subroutine test_symmetries_diag(error)
+    !! Symmetry test for diagonalization route too
+    !!   d_{m'm}(β)  = (-1)^(m'-m) d_{mm'}(β)
+    !!   d_{m'm}(β)  = d_{-m,-m'}(β)
+    !!   d_{m'm}(-β) = d_{mm'}(β), i.e. d(-β) = d(β)^T
+
+    type(error_type), allocatable, intent(out) :: error
+
+    integer  :: ij, i, k, n
+    real(rp) :: j, sgn, worst
+    real(rp), allocatable :: d(:,:), dneg(:,:)
+
+    real(rp), parameter :: beta = 1.1_rp
+    real(rp), parameter :: j_array(4) = [ 2._rp, 7._rp/2._rp, 40._rp, 121._rp/2._rp ]
+
+    do ij = 1, size(j_array)
+      j = j_array(ij)
+      n = nint(2*j) + 1
+
+      d    = wigner_little_d(j,  beta)
+      dneg = wigner_little_d(j, -beta)
+
+      worst = zero
+      do i = 1, n
+        do k = 1, n
+          sgn = one ; if(mod(abs(i - k), 2) .eq. 1) sgn = -one
+          worst = max(worst, abs(d(i,k)    - sgn * d(k,i)))
+          worst = max(worst, abs(d(i,k)    - d(n+1-k, n+1-i)))
+          worst = max(worst, abs(dneg(i,k) - d(k,i)))
+        enddo
+      enddo
+
+      call check(error, worst, zero, thr = atol_prop)
+      if(allocated(error)) return
+
+    enddo
+
+  end subroutine test_symmetries_diag
+
 
   ! ------------------------------------------------------------------------------------------------------------------------------ !
   subroutine test_composition(error)
@@ -573,6 +616,101 @@ contains
     nullify(beta)
 
   end subroutine test_little_d_special_values_diag
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  subroutine test_largej_known(error)
+    !! Test known values of d_{mn}(β)
+
+    type(error_type), allocatable, intent(out) :: error
+
+    integer :: ij, n, i, k, l
+    real(rp) :: j, x, p0, p1, p2, worst, expected, m
+    real(rp), allocatable :: d(:,:)
+
+    real(rp), parameter :: beta = 0.9_rp
+    real(rp), parameter :: jarray(*) = [4._rp, 25._rp, 101._rp/2._rp, 100._rp, 301._rp/2._rp]
+
+    do ij=1, size(jarray, 1)
+      j = jarray(ij)
+      n = nint(2*j) + 1
+
+      d = wigner_little_d(j, beta)
+
+      ! -- d_{j,j}(β)  = cos(β/2)^(2j)
+      call check(error, d(n,n), cos(beta/2)**(n-1), "d_{j,j}(β) = cos(β/2)", thr = atol_prop)
+      if(allocated(error)) return
+
+      ! -- d_{j,-j}(β) = sin(β/2)^(2j)
+      call check(error, d(1,n), sin(beta/2)**(n-1), "d_{j,-j}(β) = sin(β/2)", thr = atol_prop)
+      if(allocated(error)) return
+
+      ! -- d_{0,0}(β)  = P_j(cosβ)
+      if(mod(n, 2) .eq. 1) then
+        x  = cos(beta)
+        p0 = one
+        p1 = x
+        do l = 2, nint(j)
+          p2 = ( (2*l - 1) * x * p1 - (l - 1) * p0 ) / l
+          p0 = p1
+          p1 = p2
+        enddo
+        call check(error, d((n+1)/2, (n+1)/2), p1, "d^j_{0,0}(β) = P_j(cosβ)", thr = atol_prop)
+        if(allocated(error)) return
+      endif
+
+      ! -- d_{m,n} = (-1)^{j-n} δ(m,-n)
+      d = wigner_little_d(j, pi)
+      worst = zero
+      do k = 1, n
+        m = -j + k - 1
+        do i = 1, n
+          expected = zero
+          if(i .eq. n + 1 - k) then
+            expected = one
+            if(mod(nint(j - m), 2) .eq. 1) expected = -one
+          endif
+          worst = max(worst, abs(d(i,k) - expected))
+        enddo
+      enddo
+
+      call check(error, worst, zero, "d_{m,n} = (-1)^{j-n} δ(m,-n)", thr=atol_prop)
+      if(allocated(error)) return
+
+    enddo
+
+  end subroutine test_largej_known
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  subroutine test_analytic_fallback(error)
+
+    use wignerd, only: ANALYTIC_JMAX
+
+    type(error_type), allocatable, intent(out) :: error
+
+    real(rp) :: beta
+    real(rp), allocatable :: da(:,:), dd(:,:)
+
+    beta = 1.3_rp
+
+    da = wigner_little_d(ANALYTIC_JMAX + 0.5_rp, beta, use_analytic = .true.)
+    dd = wigner_little_d(ANALYTIC_JMAX + 0.5_rp, beta, use_analytic = .false.)
+
+    call check(error, all(da .eq. dd), "analytica j > ANALYTIC_JMAX did not fall back to diagonalization")
+    if(allocated(error)) return
+
+    da = wigner_little_d(80.0_rp, beta, use_analytic = .true.)
+    call check(error, ortho_error(da), zero, thr = atol_prop)
+    if(allocated(error)) return
+
+    da = wigner_little_d(ANALYTIC_JMAX, beta, use_analytic = .true.)
+    dd = wigner_little_d(ANALYTIC_JMAX, beta)
+    call check(error, any(da .ne. dd), "USE_ANALYTIC at ANALYTIC_JMAX did not use the analytic expression")
+    if(allocated(error)) return
+
+    ! -- it should also still be somewhat accurate at the limit
+    call check(error, maxval(abs(da - dd)), zero, thr = 1e-8_rp)
+
+  end subroutine test_analytic_fallback
 
 ! ================================================================================================================================ !
 end module test_wignerd

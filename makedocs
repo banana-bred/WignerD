@@ -1,0 +1,21 @@
+#!/bin/sh
+
+VENV="${VENV:-venv}"
+PROJ="${1:-ford_project.md}"
+DOCS="${DOCS:-docs}"
+
+die() {
+  echo "ERROR: $*" >&2
+  exit 1
+}
+
+cd "$(dirname "$0")" || die "Couldn't change to directory $(dirname "$0")"
+
+activate="$VENV/bin/activate"
+[ ! -f "$activate" ] && die "No activation script detected at $activate"
+
+. "$activate"
+
+command -v ford >/dev/null || die "Activated, could not find ford"
+
+ford "$PROJ" -d main/ -d src/ -o "${DOCS}"

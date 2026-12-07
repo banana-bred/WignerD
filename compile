@@ -1,34 +1,26 @@
 #!/bin/sh
 
+set -e
+
 FC="gfortran"
+FFLAGS="-O3 -ffree-form"
 
-main() {
+rm -rf build/mod build/obj build/lib/libWignerD.a
+mkdir -p build/mod build/obj build/lib
 
-  rm -f build/mod/*
-  rm -f build/obj/*
+for item in types system constants characters functions lapack_interface ; do
+  $FC $FFLAGS -J build/mod -c src/wignerd__"$item".f -o build/obj/wignerd__"$item".o &&
+    echo "  src/wignerd__${item}.f ✔️" ||
+    echo "  src/wignerd__${item}.f ❌"
+done
 
-  mkdir -p build/mod
-  mkdir -p build/obj
-  mkdir -p build/lib
+$FC $FFLAGS $FLFLAGS -J build/mod -c src/wignerd.f -o build/obj/wignerd.o &&
+  echo "  src/wignerd.f ✔️" ||
+  echo "  src/wignerd.f ❌" ||
 
-  suf="f"
 
-  for item in \
-    wignerd__types."${suf}" \
-    wignerd__system."${suf}" \
-    wignerd__constants."${suf}" \
-    wignerd__characters."${suf}" \
-    wignerd__functions."${suf}" \
-    wignerd__lapack_interface."${suf}" \
-    wignerd."${suf}" ; do
-
-    $FC -O3 -J build/mod -ffree-form -cpp -DUSE_EXTERNAL_LAPACK -l lapack -c src/"${item}" -o build/obj/"${item%.*}".o -lstdlib
-
-  done
-
-  # -- pack the object and mod files into an archive so that it can be used by another program
-  ar r build/lib/libWignerD.a build/obj/*.o build/mod/*.mod
-
-}
-
-main "$@"
+# -- pack the object and mod files into an archive so that it can be used by another program.
+#    Link your programs with, e.g., -I /build/mod build/lib/libWignerD.a -llapakc -lblas
+ar rcs build/lib/libWignerD.a build/obj/*.o &&
+  echo "  build/lib/libWignerD.a ✔️" ||
+  echo "  build/lib/libWignerD.a ❌"

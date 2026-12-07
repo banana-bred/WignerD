@@ -30,24 +30,31 @@ $$
 $$
 
 for a given value of the angular momentum j.
-By default, these are calculated via matrix diagonalization using the method of Feng <i>et al.</i>[[1]](1), but the use of the analytic expression for the d-matrix can be forced as well.
+By default, these are calculated via matrix diagonalization using the method of Feng <i>et al.</i> [[1](#1)], but the use of the analytic expression for the d-matrix can be forced as well.
+The analytic expression loses precision from cancellation at large j, so it's only used up to j=20.
+Above that, diagonalization will be used, even if you chose the analytic route.
 
 ### Dependencies
-- LAPACK's `ZHBEV` routine, which is made available in the [Fortran standard library](https://stdlib.fortran-lang.org/).
 - [*optional*] The [Fortran Package Manager (fpm)](https://github.com/fortran-lang/fpm) for easy building.
+- BLAS and LAPACK (`DSTEVD`, `DGEMM`).
+  By default, `fpm.toml` links `["lapack", "blas"]`, i.e. whatever your system provides under those names.
+  Optimized implementations like OpenBLAS, MKL are typically much faster than reference implementations, so if you have one installed, you can link to it explicitly in `fpm.toml`, e.g.
+```toml
+[build]
+link = ["openblas"]
+# link = ["mkl_rt"]
+```
+
 
 ### Building with [fpm](https://github.com/fortran-lang/fpm)
 In the package directory, run
 
     $ fpm build --profile release
 
-The archive file `libWignerD.a` and several `.mod` files will be placed in the generated `build` subdirectory.
-If you'd rather use your local version of LAPACK, use the flag
-
-    $ fpm build --profile release --flag="-DUSE_EXTERNAL_LAPACK"
+The archive file `libwignerd.a` and several `.mod` files will be placed in the generated `build` subdirectory.
 
 ### Building without [fpm](https://github.com/fortran-lang/fpm)
-Assuming you have a local installation of LAPACK and that your linker program knows where to find it, just run the provided compile script:
+Assuming you have a local installation of BLAS and LAPACK (e.g. OpenBLAS) and that your linker program knows where to find it, just run the provided compile script:
 
     $ ./compile
 
@@ -56,10 +63,15 @@ The archive file `libwignerd.a` and several `.mod` files will be placed in the g
 These will be needed for reference by another program.
 
 ### Testing
-A few tests are included for explicit values of the d-matrix for several values of the angle β.
+Tests check explicit values of the d-matrix, symmetries, orthogonality, closed forms at large j, and the fallback from the analytic route to diagonalization.
 Just run
 
-    $ fpm test
+    $ fpm test [--profile release]
+
+### Installation
+If you built with the `compile` script and want to use this in your project, you will need to tell the compiler where the generated `.mod` files and `libwignerd.a` are when building your project.
+This is also true with fpm, but you can still run `fpm install --profile release --prefix pfx`, where `pfx` is some folder prefix (e.g., /home/your/name/.local), and the following will be generated: `pfx/lib/libwignerd.a`,`pfx/include/*.mod`.
+Of course, if you use `fpm`, then you can just include this as a dependency in four `fpm.toml`
 
 ## Usage
 

@@ -8,6 +8,7 @@ module wignerd__functions
 
   public delta
   public factorial
+  public log_factorial
 
   interface factorial
     !! Returns \(n!\) for integer or double precision real \(n\)
@@ -50,6 +51,17 @@ contains
     real(rp) :: res
     res = gamma(n + one)
   end function factorial_real
+
+  ! ------------------------------------------------------------------------------------------------------------------------------ !
+  pure elemental function log_factorial(n) result(res)
+    !! Returns \(\ln(n!)\) for a double precision real \(n \ge 0\).
+    use wignerd__types,     only: rp
+    use wignerd__constants, only: one
+    implicit none
+    real(rp), intent(in) :: n
+    real(rp) :: res
+    res = log_gamma(n + one)
+  end function log_factorial
 
 ! ================================================================================================================================ !
 end module wignerd__functions

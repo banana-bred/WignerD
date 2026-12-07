@@ -86,7 +86,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title=" 9.5% of total for modules and submodules.">35 statements</a>
+                 title="11.2% of total for modules and submodules.">44 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -149,6 +149,7 @@
       <div id="funcs-0" class="collapse">
         <div class="list-group list-group-flush">
             <a class="list-group-item" href="../module/wignerd__functions.html#proc-delta">delta</a>
+            <a class="list-group-item" href="../module/wignerd__functions.html#proc-log_factorial">log_factorial</a>
         </div>
       </div>
     </div>
@@ -210,7 +211,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~8"></span>
+              <span class="anchor" id="variable-n~7"></span>
               integer,
             </td>
 <td>intent(in)</td>
@@ -254,7 +255,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~9"></span>
+              <span class="anchor" id="variable-n~8"></span>
               real(kind=rp),
             </td>
 <td>intent(in)</td>
@@ -308,7 +309,7 @@
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-m~5"></span>
+              <span class="anchor" id="variable-m~3"></span>
               integer,
             </td>
 <td>intent(in)</td>
@@ -323,8 +324,53 @@
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~7"></span>
+              <span class="anchor" id="variable-n~6"></span>
               integer,
+            </td>
+<td>intent(in)</td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>n</strong></td>
+            <td>
+
+            </td>
+        </tr>
+    </tbody>
+  </table>
+
+    <h4>
+    Return Value
+    <small>real(kind=rp)</small>
+    </h4>
+    
+
+    </div>
+  </div>
+
+              <div class="card">
+    <div class="card-header codesum"><span class="anchor" id="proc-log_factorial"></span> <h3>public pure elemental function <a href='../proc/log_factorial.html'>log_factorial</a>(n) result(res)  
+</h3></div>
+    <div class="card-body">
+          
+  <p>Returns <script type="math/tex">\ln(n!)</script> for a double precision real <script type="math/tex">n \ge 0</script>.</p>
+
+  <h4>Arguments</h4>
+      <table class="table table-striped varlist">
+    <thead>
+      <tr>
+        <th scope="col">Type</th>
+<th scope="col">Intent</th><th scope="col">Optional</th>        <th scope="col">Attributes</th>
+        <th scope="col"></th>
+        <th scope="col">Name</th>
+        <th scope="col"></th>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n~9"></span>
+              real(kind=rp),
             </td>
 <td>intent(in)</td>
               <td></td>            <td>

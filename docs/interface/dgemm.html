@@ -10,7 +10,7 @@
     <meta name="author" content="" >
     <link rel="icon" href="../favicon.png">
 
-    <title>zhbev &ndash; WignerD</title>
+    <title>dgemm &ndash; WignerD</title>
 
     <!-- Bootstrap -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
@@ -74,7 +74,7 @@
 
     <div class="container">
   <div class="row">
-    <h1>zhbev
+    <h1>dgemm
       <small>Interface</small>
       
     </h1>
@@ -86,7 +86,7 @@
 
             <li class="list-inline-item" id="statements"><i class="fa fa-list-ol"></i>
               <a data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true"
-                 title="<p>25.4% of total for procedures.</p>Including implementation: 17 statements, 25.4% of total for procedures.">17 statements</a>
+                 title="<p>19.6% of total for procedures.</p>Including implementation: 18 statements, 19.6% of total for procedures.">18 statements</a>
             </li>
 
             <li class="list-inline-item" id="source-file">
@@ -100,7 +100,7 @@
           <ol class="breadcrumb justify-content-end mb-0">
                 <li class="breadcrumb-item"><a href='../sourcefile/wignerd__lapack_interface.f.html'>wignerd__lapack_interface.f</a></li>
                 <li class="breadcrumb-item"><a href='../module/wignerd__lapack_interface.html'>wignerd__lapack_interface</a></li>
-            <li class="breadcrumb-item active" aria-current="page">zhbev</li>
+            <li class="breadcrumb-item active" aria-current="page">dgemm</li>
           </ol>
         </nav>
       </div>
@@ -139,7 +139,7 @@
       </a>
       <div id="subs-0" class="collapse">
         <div class="list-group list-group-flush">
-            <a class="list-group-item" href="../interface/zhbev.html#proc-zhbev">zhbev</a>
+            <a class="list-group-item" href="../interface/dgemm.html#proc-dgemm">dgemm</a>
         </div>
       </div>
     </div>
@@ -158,15 +158,14 @@
     </div>
 
     <div class="col-md-9" id='text'>
-      <h2>public interface zhbev</h2>
-      <p>This interface exists in case the user wants to use their own
-implementation of the LAPACK routine <code>ZHBEV</code> and not the one
-found in the standard library.</p>
+      <h2>public interface dgemm</h2>
+      <p>Literally just matrix multiplication (BLAS), but directly calling this was faster for
+large j when I was testing this.</p>
 <br>
 
         <h2>Subroutines</h2>
             <div class="card">
-    <div class="card-header codesum"><span class="anchor" id="proc-zhbev"></span> <h3>private  subroutine zhbev(jobz, uplo, n, kd, ab, ldab, w, z, ldz, work, rwork, info)  
+    <div class="card-header codesum"><span class="anchor" id="proc-dgemm"></span> <h3>private  subroutine dgemm(transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc)  
 </h3></div>
     <div class="card-body">
         
@@ -184,7 +183,7 @@ found in the standard library.</p>
     <tbody>
         <tr>
             <td>
-              <span class="anchor" id="variable-jobz"></span>
+              <span class="anchor" id="variable-transa"></span>
               character(len=1)
             </td>
 <td></td>
@@ -192,14 +191,14 @@ found in the standard library.</p>
               
             </td>
             <td>::</td>
-            <td><strong>jobz</strong></td>
+            <td><strong>transa</strong></td>
             <td>
                 
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-uplo"></span>
+              <span class="anchor" id="variable-transb"></span>
               character(len=1)
             </td>
 <td></td>
@@ -207,14 +206,29 @@ found in the standard library.</p>
               
             </td>
             <td>::</td>
-            <td><strong>uplo</strong></td>
+            <td><strong>transb</strong></td>
             <td>
                 
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-n~10"></span>
+              <span class="anchor" id="variable-m~4"></span>
+              integer
+            </td>
+<td></td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>m</strong></td>
+            <td>
+                
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-n~11"></span>
               integer
             </td>
 <td></td>
@@ -229,7 +243,7 @@ found in the standard library.</p>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-kd"></span>
+              <span class="anchor" id="variable-k~4"></span>
               integer
             </td>
 <td></td>
@@ -237,29 +251,44 @@ found in the standard library.</p>
               
             </td>
             <td>::</td>
-            <td><strong>kd</strong></td>
+            <td><strong>k</strong></td>
             <td>
                 
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ab"></span>
-              complex(kind=real64)
+              <span class="anchor" id="variable-alpha"></span>
+              real(kind=rp)
             </td>
 <td></td>
               <td></td>            <td>
               
             </td>
             <td>::</td>
-            <td><strong>ab</strong>(ldab,*)</td>
+            <td><strong>alpha</strong></td>
             <td>
                 
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-ldab"></span>
+              <span class="anchor" id="variable-a"></span>
+              real(kind=rp)
+            </td>
+<td></td>
+              <td></td>            <td>
+              
+            </td>
+            <td>::</td>
+            <td><strong>a</strong>(lda,*)</td>
+            <td>
+                
+            </td>
+        </tr>
+        <tr>
+            <td>
+              <span class="anchor" id="variable-lda"></span>
               integer
             </td>
 <td></td>
@@ -267,44 +296,29 @@ found in the standard library.</p>
               
             </td>
             <td>::</td>
-            <td><strong>ldab</strong></td>
+            <td><strong>lda</strong></td>
             <td>
                 
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-w"></span>
-              real(kind=real64)
+              <span class="anchor" id="variable-b"></span>
+              real(kind=rp)
             </td>
 <td></td>
               <td></td>            <td>
               
             </td>
             <td>::</td>
-            <td><strong>w</strong>(*)</td>
+            <td><strong>b</strong>(ldb,*)</td>
             <td>
                 
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-z"></span>
-              complex(kind=real64)
-            </td>
-<td></td>
-              <td></td>            <td>
-              
-            </td>
-            <td>::</td>
-            <td><strong>z</strong>(ldz,*)</td>
-            <td>
-                
-            </td>
-        </tr>
-        <tr>
-            <td>
-              <span class="anchor" id="variable-ldz"></span>
+              <span class="anchor" id="variable-ldb"></span>
               integer
             </td>
 <td></td>
@@ -312,44 +326,44 @@ found in the standard library.</p>
               
             </td>
             <td>::</td>
-            <td><strong>ldz</strong></td>
+            <td><strong>ldb</strong></td>
             <td>
                 
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-work"></span>
-              complex(kind=real64)
+              <span class="anchor" id="variable-beta"></span>
+              real(kind=rp)
             </td>
 <td></td>
               <td></td>            <td>
               
             </td>
             <td>::</td>
-            <td><strong>work</strong>(*)</td>
+            <td><strong>beta</strong></td>
             <td>
                 
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-rwork"></span>
-              real(kind=real64)
+              <span class="anchor" id="variable-c"></span>
+              real(kind=rp)
             </td>
 <td></td>
               <td></td>            <td>
               
             </td>
             <td>::</td>
-            <td><strong>rwork</strong>(*)</td>
+            <td><strong>c</strong>(ldc,*)</td>
             <td>
                 
             </td>
         </tr>
         <tr>
             <td>
-              <span class="anchor" id="variable-info"></span>
+              <span class="anchor" id="variable-ldc"></span>
               integer
             </td>
 <td></td>
@@ -357,7 +371,7 @@ found in the standard library.</p>
               
             </td>
             <td>::</td>
-            <td><strong>info</strong></td>
+            <td><strong>ldc</strong></td>
             <td>
                 
             </td>
